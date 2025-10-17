@@ -10,7 +10,7 @@ CLI to query Cloudflare HTTP analytics through the GraphQL endpoint. It can pull
 ## Local Usage
 ```
 # Past hour, 1m bins
-yarn? no: cargo run -- analytics --account acct --zone zoneid --start -1h --json
+cargo run -- analytics --account acct --zone zoneid --start -1h --json
 ```
 
 ## Docker
