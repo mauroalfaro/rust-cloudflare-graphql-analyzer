@@ -1,5 +1,5 @@
 ﻿use anyhow::{anyhow, Result};
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use chrono::{DateTime, Duration, Utc};
 use reqwest::Client;
 use serde_json::{json, Value};
@@ -13,7 +13,12 @@ struct Cli {
     command: Commands,
     #[arg(long)]
     token: Option<String>,
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
 }
+
+#[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
+enum Format { Text, Json }
 
 #[derive(Subcommand)]
 enum Commands {
@@ -27,8 +32,14 @@ async fn main() -> Result<()> {
     let token = cli.token.or_else(|| std::env::var("CLOUDFLARE_API_TOKEN").ok()).ok_or_else(|| anyhow!("token required via --token or CLOUDFLARE_API_TOKEN"))?;
     let client = Client::builder().build()?;
     match cli.command {
-        Commands::Analytics { account, zone, start, end, bin, json } => analytics(&client, &token, &account, &zone, start.as_deref(), end.as_deref(), &bin, json).await?,
-        Commands::Logpull { zone, start, end, fields, sample, json } => logpull(&client, &token, &zone, &start, end.as_deref(), fields.as_deref(), sample, json).await?,
+        Commands::Analytics { account, zone, start, end, bin, json } => {
+            let jsonl = matches!(cli.format, Format::Json) || json;
+            analytics(&client, &token, &account, &zone, start.as_deref(), end.as_deref(), &bin, jsonl).await?
+        }
+        Commands::Logpull { zone, start, end, fields, sample, json } => {
+            let jsonl = matches!(cli.format, Format::Json) || json;
+            logpull(&client, &token, &zone, &start, end.as_deref(), fields.as_deref(), sample, jsonl).await?
+        }
     }
     Ok(())
 }
